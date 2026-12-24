@@ -1,0 +1,10 @@
+@host = http://localhost:5092
+
+### Is the API alive?
+GET {{host}}/health
+
+### The OpenAPI document (Development only)
+GET {{host}}/openapi/v1.json
+
+### Unknown URL: 404 as problem details
+GET {{host}}/no-such-page
