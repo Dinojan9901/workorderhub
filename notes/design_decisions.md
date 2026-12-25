@@ -28,3 +28,11 @@ One entry per real choice: what we chose, the alternative, and why.
 - **Alternative:** `xunit` 2.9.3, which the built-in `dotnet new xunit` template gives with this SDK.
 - **Why:** v3 is the current version. `[Fact]`, `[Theory]` and `Assert` work the same way.
 - **Watch out:** the old `dotnet test --filter` syntax does not work with this runner.
+
+## 5. SQL Server 2025 in Docker, with a pinned version (25 Dec 2026)
+
+- **Chose:** the official SQL Server 2025 Linux image, pinned to one exact version in `compose.yaml`, with a 2 GB memory limit.
+- **Alternative:** installing SQL Server Express or LocalDB on Windows, or using the `2025-latest` tag.
+- **Why:** one command gives the same database on any PC and in CI. A pinned version does not change by surprise, while `latest` can.
+- **Secrets:** a script makes a random password. It goes into `.env` for the container and into .NET user-secrets for the API. Neither is in Git.
+- **Known shortcut:** the API logs in locally as `sa`, the administrator. That is fine on my own PC, but in Azure it needs its own login with fewer rights.
