@@ -43,3 +43,18 @@ One entry per real choice: what we chose, the alternative, and why.
 - **Alternative:** `if` checks inside each service method, or a state machine library.
 - **Why:** the rule is in one place and is tested without a database. A new status is a change to one table. Five statuses do not need a library.
 - **Choices inside the rule:** a job can be cancelled until it is completed, because customers cancel early all the time. A job never goes back to New: if the technician is sick, the technician changes and the status stays Assigned. A move to the same status is not a move.
+
+## 7. The four tables (26 Dec 2026)
+
+- **No stock number on Part.** Stock will be the sum of a list of movements (Phase 2). A number that anyone can edit cannot explain how it got there.
+- **Status is saved as text** (`InProgress`), not as a number. It takes a little more space, but anyone reading the table understands it, and adding a status in the middle of the enum cannot change old rows.
+- **Nothing is deleted.** A technician who leaves is set to inactive. The database also refuses to delete a customer or technician who has jobs (`Restrict`), because old jobs need them.
+- **All times are UTC.** `datetime2` does not remember the time zone, so a converter marks times as UTC when they are read. Without it the JSON has no `Z`, and a browser would show the wrong hour.
+- **Money is `decimal(18,2)`**, never `double`, which cannot store 0.10 exactly.
+
+## 8. SQLite in memory for fast tests (26 Dec 2026)
+
+- **Chose:** a real SQLite database in memory for service and endpoint tests.
+- **Alternative:** EF Core's InMemory provider, or SQL Server for every test.
+- **Why:** SQLite checks unique indexes and foreign keys; the InMemory provider does not. It needs no Docker, so the tests are quick.
+- **What it cannot prove:** SQL Server's own behaviour, such as locking and `rowversion`. Those tests need the real SQL Server and come with parts reservation.

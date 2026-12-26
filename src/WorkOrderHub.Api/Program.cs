@@ -1,3 +1,7 @@
+using Microsoft.EntityFrameworkCore;
+using WorkOrderHub.Api.Data;
+using WorkOrderHub.Api.Domain;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // 1. Register services (the DI container: like Spring beans).
@@ -5,6 +9,14 @@ builder.Services.AddControllers();
 builder.Services.AddProblemDetails();   // errors use the standard RFC 9457 JSON shape
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
+
+// Scoped: one DbContext for each HTTP request.
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("Default")
+        ?? throw new InvalidOperationException("No database connection string. Run scripts/setup-local-db.ps1 first.")));
+
+// Singleton: the rules never change while the app runs, so one object is enough.
+builder.Services.AddSingleton<IWorkOrderStatusRules, WorkOrderStatusRules>();
 
 var app = builder.Build();
 
