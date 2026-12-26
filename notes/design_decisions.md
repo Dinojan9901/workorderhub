@@ -58,3 +58,15 @@ One entry per real choice: what we chose, the alternative, and why.
 - **Alternative:** EF Core's InMemory provider, or SQL Server for every test.
 - **Why:** SQLite checks unique indexes and foreign keys; the InMemory provider does not. It needs no Docker, so the tests are quick.
 - **What it cannot prove:** SQL Server's own behaviour, such as locking and `rowversion`. Those tests need the real SQL Server and come with parts reservation.
+
+## 9. Services throw, one handler answers (26 Dec 2026)
+
+- **Chose:** services throw small exceptions (`NotFoundException`, `ConflictException`, `InvalidFieldException`), and `ApiExceptionHandler` turns them into problem details.
+- **Alternative:** services return a result object, and every controller method picks the status code.
+- **Why:** controllers stay one line long, services know nothing about HTTP, and every error looks the same. It is like `@RestControllerAdvice` in Spring.
+- **Which code when:** 404 if the id in the URL does not exist, 400 if a field in the body is wrong, 409 if the request is fine but the current state does not allow it.
+
+## 10. The unique index decides, not the check before it (26 Dec 2026)
+
+- **Chose:** look for the part number first to give a friendly 409, and also turn the database's unique index error into the same 409.
+- **Why both:** two requests at the same moment can both pass the first check. Only the database sees both, so its index makes the final decision. This is the same idea as the exclusion constraint in my LendLot project.

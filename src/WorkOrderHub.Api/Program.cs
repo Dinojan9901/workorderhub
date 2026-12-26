@@ -1,12 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using WorkOrderHub.Api.Data;
 using WorkOrderHub.Api.Domain;
+using WorkOrderHub.Api.Errors;
+using WorkOrderHub.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // 1. Register services (the DI container: like Spring beans).
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();   // errors use the standard RFC 9457 JSON shape
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();   // our own exceptions: 400, 404, 409
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 
@@ -17,6 +20,11 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 // Singleton: the rules never change while the app runs, so one object is enough.
 builder.Services.AddSingleton<IWorkOrderStatusRules, WorkOrderStatusRules>();
+
+// Controllers ask for the interface; this list decides which class they get.
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<ITechnicianService, TechnicianService>();
+builder.Services.AddScoped<IPartService, PartService>();
 
 var app = builder.Build();
 
