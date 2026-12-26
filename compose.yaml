@@ -4,12 +4,16 @@ name: workorderhub
 services:
   db:
     image: mcr.microsoft.com/mssql/server:2025-CU11-GDR1-ubuntu-24.04
+    # Start SQL Server directly. The image normally starts it through a Bash script that does not pass on
+    # the stop signal, so "docker compose stop" always ended with a kill (exit code 137).
+    entrypoint: ["/opt/mssql/bin/sqlservr"]
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer                 # free for development and tests, not for production
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Run scripts/setup-local-db.ps1 first}
       MSSQL_MEMORY_LIMIT_MB: "1700"        # what SQL Server may use
     mem_limit: 2g                          # what the whole container may use (2 GB is Microsoft's minimum)
+    stop_grace_period: 1m                  # time to shut down cleanly on a slow PC (the default is 10 s)
     ports:
       - "127.0.0.1:1433:1433"              # this PC only, not the whole network
     volumes:

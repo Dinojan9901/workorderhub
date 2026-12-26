@@ -27,3 +27,13 @@ Copy this block for each new bug:
 - **Cause:** those 3 bytes are a UTF-8 byte order mark (BOM). Windows PowerShell 5.1 adds it to piped text when the console uses UTF-8, and `dotnet user-secrets` does not accept it.
 - **What changed:** the script switches to UTF-8 without a BOM while it sends the JSON, then puts the old setting back.
 - **Test that now catches it:** none automatic. Checked by hand from PowerShell (UTF-8 and code page 437) and Git Bash.
+
+## 3. SQL Server was killed at every stop instead of shutting down (26 Dec 2026)
+
+- **What happened:** after `docker compose stop`, the container showed exit code 137, which means it was killed.
+- **How it was found:** by looking at the exit code of the stopped container, not only at the word "Stopped". `OOMKilled` was false, so memory was not the reason.
+- **First idea, which was wrong:** Docker waits only 10 seconds, so the wait was raised to 60. It was still killed, now after 67 seconds, and the log had no shutdown message.
+- **Cause:** the image starts a Bash script as the main process, and the script starts SQL Server in the background. Docker sends the stop signal only to the main process, and the script does not pass it on.
+- **What changed:** `compose.yaml` starts `sqlservr` directly with `entrypoint`. Stopping now takes 2 seconds and gives exit code 0.
+- **What we lose:** the script's own start-up steps, such as custom setup scripts. This project does not use them.
+- **Test that now catches it:** none automatic. Check by hand: `docker inspect -f "{{.State.ExitCode}}" workorderhub-db-1` must print 0 after a stop.
