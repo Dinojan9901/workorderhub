@@ -70,3 +70,19 @@ One entry per real choice: what we chose, the alternative, and why.
 
 - **Chose:** look for the part number first to give a friendly 409, and also turn the database's unique index error into the same 409.
 - **Why both:** two requests at the same moment can both pass the first check. Only the database sees both, so its index makes the final decision. This is the same idea as the exclusion constraint in my LendLot project.
+
+## 11. One URL for each status move (26 Dec 2026)
+
+- **Chose:** `POST /api/work-orders/5/assign`, `/start`, `/complete` and `/cancel`.
+- **Alternative:** one `PUT` or `PATCH` where the client sends any status.
+- **Why:** each move needs different data and has different effects: assign needs a technician, complete saves the finish time. Later each one can have its own role, for example only a dispatcher may assign. All moves still pass through one method that asks the status rules.
+
+## 12. The clock comes from outside (26 Dec 2026)
+
+- **Chose:** `TimeProvider`, which is built into .NET, passed to the service.
+- **Alternative:** calling `DateTime.UtcNow` inside the service.
+- **Why:** a test can choose the time, so "the due date must be in the future" gives the same result every day.
+
+## Known gap: two people change the same job at once
+
+Two dispatchers can both read a job as New and both assign it. The last save wins, and nobody is told. Phase 1 does not solve this. Phase 2 brings `rowversion`, which is made for this problem.
