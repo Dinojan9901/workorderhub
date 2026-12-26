@@ -70,6 +70,7 @@ One entry per real choice: what we chose, the alternative, and why.
 
 - **Chose:** look for the part number first to give a friendly 409, and also turn the database's unique index error into the same 409.
 - **Why both:** two requests at the same moment can both pass the first check. Only the database sees both, so its index makes the final decision. This is the same idea as the exclusion constraint in my LendLot project.
+- **Checked on the real SQL Server (26 Dec 2026):** 20 requests for the same new part number at the same moment, 3 rounds. Each round gave one 201 and nineteen 409, and one saved row. Over the 3 rounds, 3 requests passed the first check and were stopped only by the index.
 
 ## 11. One URL for each status move (26 Dec 2026)
 
