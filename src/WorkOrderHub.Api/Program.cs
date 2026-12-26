@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
 using WorkOrderHub.Api.Data;
 using WorkOrderHub.Api.Domain;
 using WorkOrderHub.Api.Errors;
@@ -39,6 +40,7 @@ app.UseHttpsRedirection();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();                   // GET /openapi/v1.json
+    app.MapScalarApiReference();        // GET /scalar: a page to read and try the API
 }
 
 app.MapHealthChecks("/health");
