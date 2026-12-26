@@ -36,3 +36,10 @@ One entry per real choice: what we chose, the alternative, and why.
 - **Why:** one command gives the same database on any PC and in CI. A pinned version does not change by surprise, while `latest` can.
 - **Secrets:** a script makes a random password. It goes into `.env` for the container and into .NET user-secrets for the API. Neither is in Git.
 - **Known shortcut:** the API logs in locally as `sa`, the administrator. That is fine on my own PC, but in Azure it needs its own login with fewer rights.
+
+## 6. Status rules in one small class (26 Dec 2026)
+
+- **Chose:** `WorkOrderStatusRules` holds a table of allowed moves behind the interface `IWorkOrderStatusRules`. 6 of the 25 pairs are allowed.
+- **Alternative:** `if` checks inside each service method, or a state machine library.
+- **Why:** the rule is in one place and is tested without a database. A new status is a change to one table. Five statuses do not need a library.
+- **Choices inside the rule:** a job can be cancelled until it is completed, because customers cancel early all the time. A job never goes back to New: if the technician is sick, the technician changes and the status stays Assigned. A move to the same status is not a move.
