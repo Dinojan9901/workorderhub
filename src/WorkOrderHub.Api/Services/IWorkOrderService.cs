@@ -8,6 +8,7 @@ public interface IWorkOrderService
     Task<PagedResponse<WorkOrderResponse>> ListAsync(
         WorkOrderStatus? status, int page, int pageSize, CancellationToken cancellationToken);
     Task<WorkOrderResponse> GetAsync(int id, CancellationToken cancellationToken);
+    Task<HistoryResponse> GetHistoryAsync(int id, CancellationToken cancellationToken);
     Task<WorkOrderResponse> CreateAsync(CreateWorkOrderRequest request, CancellationToken cancellationToken);
     Task<WorkOrderResponse> AssignAsync(int id, AssignTechnicianRequest request, CancellationToken cancellationToken);
     Task<WorkOrderResponse> StartAsync(int id, CancellationToken cancellationToken);

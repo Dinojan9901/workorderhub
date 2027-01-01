@@ -50,6 +50,18 @@ public class WorkOrderService(
             .SingleOrDefaultAsync(cancellationToken)
         ?? throw NotFound(id);
 
+    public async Task<HistoryResponse> GetHistoryAsync(int id, CancellationToken cancellationToken)
+    {
+        var workOrder = await FindAsync(id, cancellationToken);
+        var changes = await db.AuditEntries.AsNoTracking()
+            .Where(a => a.Entity == nameof(WorkOrder) && a.EntityId == id)
+            .OrderBy(a => a.Id)
+            .Select(a => new ChangeResponse(a.ChangedAt, a.ChangedBy, a.Field, a.OldValue, a.NewValue))
+            .ToListAsync(cancellationToken);
+
+        return new HistoryResponse(workOrder.CreatedAt, workOrder.CreatedBy, changes);
+    }
+
     public async Task<WorkOrderResponse> CreateAsync(
         CreateWorkOrderRequest request, CancellationToken cancellationToken)
     {
@@ -67,6 +79,7 @@ public class WorkOrderService(
             CustomerId = request.CustomerId,
             Description = request.Description.Trim(),
             CreatedAt = now,
+            CreatedBy = user.Name,
             DueAt = dueAt
         };
         db.WorkOrders.Add(workOrder);

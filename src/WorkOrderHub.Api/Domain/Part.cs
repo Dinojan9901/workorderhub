@@ -2,7 +2,7 @@ namespace WorkOrderHub.Api.Domain;
 
 // One kind of spare part. There is no stock number here on purpose:
 // the stock is the sum of its StockMovements, never a number that someone edits.
-public class Part
+public class Part : IAudited
 {
     public int Id { get; set; }
     public required string PartNumber { get; set; }

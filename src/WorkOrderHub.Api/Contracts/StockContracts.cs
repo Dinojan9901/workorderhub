@@ -14,6 +14,6 @@ public record StockResponse(
     int PartId, string PartNumber, int Available, IReadOnlyList<StockMovementResponse> Movements);
 
 public record StockMovementResponse(
-    int Id, StockMovementType Type, int Quantity, int? WorkOrderId, DateTime CreatedAt);
+    int Id, StockMovementType Type, int Quantity, int? WorkOrderId, DateTime CreatedAt, string CreatedBy);
 
 public record JobPartResponse(int PartId, string PartNumber, string Name, int Quantity, decimal Cost);

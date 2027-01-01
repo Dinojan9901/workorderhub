@@ -11,6 +11,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -43,6 +44,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<WorkOrder>(workOrder =>
         {
             workOrder.Property(w => w.Description).HasMaxLength(500);
+            workOrder.Property(w => w.CreatedBy).HasMaxLength(50);
             workOrder.Property(w => w.Status).HasConversion<string>().HasMaxLength(20);
 
             // Restrict: the database refuses to delete a customer or technician who has jobs.
@@ -56,6 +58,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             movement.Property(m => m.Type).HasConversion<string>().HasMaxLength(20);
             movement.Property(m => m.UnitPrice).HasPrecision(18, 2);
+            movement.Property(m => m.CreatedBy).HasMaxLength(50);
 
             movement.HasOne(m => m.Part).WithMany()
                 .HasForeignKey(m => m.PartId).OnDelete(DeleteBehavior.Restrict);
@@ -72,6 +75,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
             user.HasOne(u => u.Technician).WithMany()
                 .HasForeignKey(u => u.TechnicianId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<AuditEntry>(audit =>
+        {
+            audit.Property(a => a.Entity).HasMaxLength(50);
+            audit.Property(a => a.Field).HasMaxLength(50);
+            audit.Property(a => a.ChangedBy).HasMaxLength(50);
+            audit.Property(a => a.OldValue).HasMaxLength(500);   // as long as the longest audited text
+            audit.Property(a => a.NewValue).HasMaxLength(500);
+            audit.HasIndex(a => new { a.Entity, a.EntityId });   // "all changes of work order 5"
         });
     }
 }

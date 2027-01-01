@@ -110,8 +110,8 @@ One entry per real choice: what we chose, the alternative, and why.
 
 | Action | Dispatcher | Technician | Manager |
 |---|---|---|---|
-| See everything | yes | yes | yes |
-| Customers, new job, assign, cancel | yes | no | yes |
+| See customers, jobs, parts and stock | yes | yes | yes |
+| Customers, new job, assign, cancel, history | yes | no | yes |
 | Start, complete, reserve parts | any job | only their own job | any job |
 | Technicians, parts and prices, new stock | no | no | yes |
 
@@ -120,6 +120,17 @@ One entry per real choice: what we chose, the alternative, and why.
 - **Alternative:** ASP.NET Core's resource-based authorization (`IAuthorizationService` with a handler). It does the same with more classes. For one rule, one method is easier to read.
 - **The office can start and complete any job**, because a technician may have no internet and phone the office.
 - **Every technician can see all jobs.** In a small company they help each other. In a bigger one I would show only their own.
+
+## 16. The audit trail is written by one interceptor (2 Jan 2027)
+
+- **Chose:** an EF Core interceptor that runs before every save and writes one `AuditEntries` row for each changed value: what, old value, new value, who and when.
+- **Alternative:** each service writes its own line. Then one forgotten line means a hole in the trail, and nobody notices.
+- **Other alternatives:** SQL Server can keep old versions of a row by itself (temporal tables). That shows what changed, but not which user of the API did it, because the API uses one database login for everybody.
+- **Same transaction.** The audit rows are saved together with the change. There is never a change without its line, or a line without its change.
+- **Opt-in.** Only classes with the `IAudited` label are written: customers, technicians, parts and work orders. `User` has no label, so a password hash never lands in the trail. A test checks this.
+- **Values are compared**, so saving the same values again writes nothing.
+- **New rows are not in the trail.** A work order and a stock line each have `CreatedBy` and `CreatedAt` instead.
+- **Known limits:** commands that go around the change tracker (`ExecuteUpdate` or plain SQL) write no line, so this project does not use them for changes. Old phone numbers and addresses stay in the trail, so a real company must decide how long to keep them.
 
 ## Known gap: two people change the same job at once
 

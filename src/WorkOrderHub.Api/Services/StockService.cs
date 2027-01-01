@@ -19,7 +19,7 @@ public class StockService(AppDbContext db, ICurrentUser user, TimeProvider clock
             .Where(m => m.PartId == partId)
             .OrderByDescending(m => m.Id)
             .Take(NewestMovements)
-            .Select(m => new StockMovementResponse(m.Id, m.Type, m.Quantity, m.WorkOrderId, m.CreatedAt))
+            .Select(m => new StockMovementResponse(m.Id, m.Type, m.Quantity, m.WorkOrderId, m.CreatedAt, m.CreatedBy))
             .ToListAsync(cancellationToken);
 
         return new StockResponse(part.Id, part.PartNumber, available, movements);
@@ -94,7 +94,8 @@ public class StockService(AppDbContext db, ICurrentUser user, TimeProvider clock
             Type = type,
             Quantity = quantity,
             UnitPrice = unitPrice,
-            CreatedAt = clock.GetUtcNow().UtcDateTime
+            CreatedAt = clock.GetUtcNow().UtcDateTime,
+            CreatedBy = user.Name
         });
 
     private async Task<Part> FindPartAsync(int id, CancellationToken cancellationToken) =>

@@ -1,7 +1,7 @@
 namespace WorkOrderHub.Api.Domain;
 
 // One repair job: the paper job card.
-public class WorkOrder
+public class WorkOrder : IAudited
 {
     public int Id { get; set; }
 
@@ -14,6 +14,9 @@ public class WorkOrder
 
     public required string Description { get; set; }
     public WorkOrderStatus Status { get; set; } = WorkOrderStatus.New;
+
+    // The user name from the login. Later changes are in the audit trail.
+    public string CreatedBy { get; set; } = "unknown";
 
     // All times are UTC.
     public DateTime CreatedAt { get; set; }

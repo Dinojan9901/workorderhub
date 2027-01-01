@@ -28,6 +28,14 @@ public class WorkOrdersController(IWorkOrderService workOrders) : ControllerBase
     public async Task<ActionResult<WorkOrderResponse>> Get(int id, CancellationToken cancellationToken) =>
         await workOrders.GetAsync(id, cancellationToken);
 
+    // Who made this job, and who changed what.
+    [HttpGet("{id:int}/history")]
+    [Authorize(Roles = Roles.Office)]
+    [ProducesResponseType<HistoryResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<HistoryResponse>> History(int id, CancellationToken cancellationToken) =>
+        await workOrders.GetHistoryAsync(id, cancellationToken);
+
     [HttpPost]
     [Authorize(Roles = Roles.Office)]
     [ProducesResponseType<WorkOrderResponse>(StatusCodes.Status201Created)]

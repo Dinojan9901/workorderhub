@@ -2,7 +2,7 @@
 
 A field-service API. A customer reports a fault, a dispatcher creates a work order, a technician is assigned, and the job is finished or cancelled.
 
-**Status:** in progress. Working now: customers, technicians, parts, work orders, a stock ledger, and login with roles. Next: safe reservations when many people ask at once, reports and cloud deployment.
+**Status:** in progress. Working now: customers, technicians, parts, work orders, a stock ledger, login with roles, and an audit trail. Next: safe reservations when many people ask at once, reports and cloud deployment.
 
 **Built with:** C#, ASP.NET Core on .NET 10, EF Core, SQL Server 2025 in Docker, JWT, xUnit.
 
@@ -49,8 +49,8 @@ Open <http://localhost:5092/scalar> to read and try the API.
 
 | Action | Dispatcher | Technician | Manager |
 |---|---|---|---|
-| See everything | yes | yes | yes |
-| Customers, new job, assign, cancel | yes | no | yes |
+| See customers, jobs, parts and stock | yes | yes | yes |
+| Customers, new job, assign, cancel, history | yes | no | yes |
 | Start, complete, reserve parts | any job | only their own job | any job |
 | Technicians, parts and prices, new stock | no | no | yes |
 
@@ -73,6 +73,7 @@ The tests use an in-memory SQLite database, so they do not need Docker.
 | Stock | `GET`, `POST /api/parts/{id}/stock` (see the stock, receive new parts) |
 | Parts of a job | `GET`, `POST /api/work-orders/{id}/parts` (see and reserve) |
 | Work orders | `GET`, `POST /api/work-orders` · `GET /api/work-orders/{id}` |
+| History of a job | `GET /api/work-orders/{id}/history` (who changed what, and when) |
 | Status moves | `POST /api/work-orders/{id}/assign`, `/start`, `/complete`, `/cancel` |
 
 Errors use the problem details format (RFC 9457): 400 for a wrong field, 401 without a valid login, 403 when your role may not do it, 404 for an unknown id, 409 when the current state does not allow the request.

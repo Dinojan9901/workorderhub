@@ -32,4 +32,5 @@ public class StockMovement
     public decimal UnitPrice { get; init; }
 
     public DateTime CreatedAt { get; init; }
+    public required string CreatedBy { get; init; }
 }

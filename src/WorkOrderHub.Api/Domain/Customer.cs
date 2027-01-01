@@ -1,6 +1,6 @@
 namespace WorkOrderHub.Api.Domain;
 
-public class Customer
+public class Customer : IAudited
 {
     public int Id { get; set; }
     public required string Name { get; set; }

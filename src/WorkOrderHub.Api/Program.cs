@@ -19,9 +19,11 @@ builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerInOpenApi>());
 
 // Scoped: one DbContext for each HTTP request.
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("Default")
-        ?? throw new InvalidOperationException("No database connection string. Run scripts/setup-local-db.ps1 first.")));
+builder.Services.AddScoped<AuditInterceptor>();   // writes who changed what, at every save
+builder.Services.AddDbContext<AppDbContext>((services, options) => options
+    .UseSqlServer(builder.Configuration.GetConnectionString("Default")
+        ?? throw new InvalidOperationException("No database connection string. Run scripts/setup-local-db.ps1 first."))
+    .AddInterceptors(services.GetRequiredService<AuditInterceptor>()));
 
 // Login: every request brings a signed token, and this checks it.
 var jwt = new JwtSettings(builder.Configuration);
