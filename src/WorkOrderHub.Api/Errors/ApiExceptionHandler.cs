@@ -11,6 +11,16 @@ public class ApiExceptionHandler(IProblemDetailsService problemDetailsService) :
     {
         ProblemDetails? problem = exception switch
         {
+            LoginFailedException => new ProblemDetails
+            {
+                Status = StatusCodes.Status401Unauthorized,
+                Detail = exception.Message
+            },
+            ForbiddenException => new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Detail = exception.Message
+            },
             NotFoundException => new ProblemDetails
             {
                 Status = StatusCodes.Status404NotFound,

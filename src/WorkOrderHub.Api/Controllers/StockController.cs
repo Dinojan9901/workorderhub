@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WorkOrderHub.Api.Auth;
 using WorkOrderHub.Api.Contracts;
 using WorkOrderHub.Api.Services;
 
@@ -16,6 +18,7 @@ public class StockController(IStockService stock) : ControllerBase
 
     // New parts arrive from a supplier.
     [HttpPost("parts/{partId:int}/stock")]
+    [Authorize(Roles = Roles.Manager)]
     [ProducesResponseType<StockResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -31,6 +34,7 @@ public class StockController(IStockService stock) : ControllerBase
         await stock.ListForJobAsync(workOrderId, cancellationToken);
 
     // Takes parts out of stock for one job. The answer shows everything the job holds now.
+    // Any role, but a technician only for their own job: the service checks that.
     [HttpPost("work-orders/{workOrderId:int}/parts")]
     [ProducesResponseType<List<JobPartResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

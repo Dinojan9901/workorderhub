@@ -37,3 +37,11 @@ Copy this block for each new bug:
 - **What changed:** `compose.yaml` starts `sqlservr` directly with `entrypoint`. Stopping now takes 2 seconds and gives exit code 0.
 - **What we lose:** the script's own start-up steps, such as custom setup scripts. This project does not use them.
 - **Test that now catches it:** none automatic. Check by hand: `docker inspect -f "{{.State.ExitCode}}" workorderhub-db-1` must print 0 after a stop.
+
+## 4. The login package brought in a library with a known security hole (2 Jan 2027)
+
+- **What happened:** after adding the JWT package, the build showed warning NU1903: `Microsoft.Bcl.Cryptography` 10.0.2 has a known high severity problem (CVE-2026-128145). Special JSON input can use so much CPU that the API stops answering.
+- **How it was found:** NuGet compares every package with a public list of security problems and prints a warning in the build.
+- **Cause:** our code does not use this library. `dotnet nuget why` showed the way in: the JWT package needs `Microsoft.IdentityModel.Tokens` 8.19.2, and that one asks for 10.0.2. NuGet takes the version that is asked for, not the newest one.
+- **What changed:** one extra line in the project file asks for the fixed version, 10.0.16. The .NET runtime on this PC was already 10.0.16, which has the same fix.
+- **Test that now catches it:** the build prints the warning again if a package has a known problem. It does not stop the build, because then a new entry in the public list could break it on any day.

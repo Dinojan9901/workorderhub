@@ -27,8 +27,9 @@ public sealed class StockServiceTests : IDisposable
         _db = _database.CreateContext();
         _db.AddRange(_fan, _job);
         _db.SaveChanges();
-        _stock = new StockService(_db, TimeProvider.System);
-        _workOrders = new WorkOrderService(_db, new WorkOrderStatusRules(), _stock, TimeProvider.System);
+        var user = new TestUser(UserRole.Manager);
+        _stock = new StockService(_db, user, TimeProvider.System);
+        _workOrders = new WorkOrderService(_db, new WorkOrderStatusRules(), _stock, user, TimeProvider.System);
     }
 
     [Fact]

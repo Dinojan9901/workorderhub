@@ -2,13 +2,14 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using WorkOrderHub.Api.Contracts;
+using WorkOrderHub.Api.Domain;
 
 namespace WorkOrderHub.Tests;
 
 // Customers, technicians and parts, called through real HTTP like a client would.
 public class CatalogueApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = factory.CreateClientAs(UserRole.Manager);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

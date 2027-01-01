@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WorkOrderHub.Api.Auth;
 using WorkOrderHub.Api.Contracts;
 using WorkOrderHub.Api.Domain;
 using WorkOrderHub.Api.Services;
@@ -27,6 +29,7 @@ public class WorkOrdersController(IWorkOrderService workOrders) : ControllerBase
         await workOrders.GetAsync(id, cancellationToken);
 
     [HttpPost]
+    [Authorize(Roles = Roles.Office)]
     [ProducesResponseType<WorkOrderResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<WorkOrderResponse>> Create(
@@ -38,6 +41,7 @@ public class WorkOrdersController(IWorkOrderService workOrders) : ControllerBase
 
     // Each status move has its own URL. A client cannot send any status it likes.
     [HttpPost("{id:int}/assign")]
+    [Authorize(Roles = Roles.Office)]
     [ProducesResponseType<WorkOrderResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -46,6 +50,7 @@ public class WorkOrdersController(IWorkOrderService workOrders) : ControllerBase
         int id, AssignTechnicianRequest request, CancellationToken cancellationToken) =>
         await workOrders.AssignAsync(id, request, cancellationToken);
 
+    // Start and complete: any role, but a technician only for their own job. The service checks that.
     [HttpPost("{id:int}/start")]
     [ProducesResponseType<WorkOrderResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -61,6 +66,7 @@ public class WorkOrdersController(IWorkOrderService workOrders) : ControllerBase
         await workOrders.CompleteAsync(id, cancellationToken);
 
     [HttpPost("{id:int}/cancel")]
+    [Authorize(Roles = Roles.Office)]
     [ProducesResponseType<WorkOrderResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]

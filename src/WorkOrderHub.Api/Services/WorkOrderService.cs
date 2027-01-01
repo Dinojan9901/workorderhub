@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using WorkOrderHub.Api.Auth;
 using WorkOrderHub.Api.Contracts;
 using WorkOrderHub.Api.Data;
 using WorkOrderHub.Api.Domain;
@@ -9,7 +10,8 @@ namespace WorkOrderHub.Api.Services;
 
 // The clock comes from outside (TimeProvider), so a test can choose the time.
 public class WorkOrderService(
-    AppDbContext db, IWorkOrderStatusRules rules, IStockService stock, TimeProvider clock) : IWorkOrderService
+    AppDbContext db, IWorkOrderStatusRules rules, IStockService stock, ICurrentUser user, TimeProvider clock)
+    : IWorkOrderService
 {
     // An expression, not a normal method: EF Core reads it and builds the SQL joins from it.
     private static readonly Expression<Func<WorkOrder, WorkOrderResponse>> ToResponse = w => new WorkOrderResponse(
@@ -103,6 +105,7 @@ public class WorkOrderService(
         int id, WorkOrderStatus to, CancellationToken cancellationToken)
     {
         var workOrder = await FindAsync(id, cancellationToken);
+        JobAccess.Check(user, workOrder);
         Move(workOrder, to);
         if (to == WorkOrderStatus.Completed) workOrder.CompletedAt = UtcNow;
         if (to == WorkOrderStatus.Cancelled) await stock.ReleaseForJobAsync(id, cancellationToken);

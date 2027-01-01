@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using WorkOrderHub.Api.Auth;
 using WorkOrderHub.Api.Contracts;
 using WorkOrderHub.Api.Data;
 using WorkOrderHub.Api.Domain;
@@ -6,7 +7,7 @@ using WorkOrderHub.Api.Errors;
 
 namespace WorkOrderHub.Api.Services;
 
-public class StockService(AppDbContext db, TimeProvider clock) : IStockService
+public class StockService(AppDbContext db, ICurrentUser user, TimeProvider clock) : IStockService
 {
     private const int NewestMovements = 50;
 
@@ -54,6 +55,7 @@ public class StockService(AppDbContext db, TimeProvider clock) : IStockService
         int workOrderId, ReservePartRequest request, CancellationToken cancellationToken)
     {
         var workOrder = await FindJobAsync(workOrderId, cancellationToken);
+        JobAccess.Check(user, workOrder);
         if (workOrder.Status is WorkOrderStatus.Completed or WorkOrderStatus.Cancelled)
             throw new ConflictException($"Work order {workOrderId} is {workOrder.Status}. It cannot take parts.");
 

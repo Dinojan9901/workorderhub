@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WorkOrderHub.Api.Auth;
 using WorkOrderHub.Api.Contracts;
 using WorkOrderHub.Api.Services;
 
@@ -19,6 +21,7 @@ public class TechniciansController(ITechnicianService technicians) : ControllerB
         await technicians.GetAsync(id, cancellationToken);
 
     [HttpPost]
+    [Authorize(Roles = Roles.Manager)]
     [ProducesResponseType<TechnicianResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<TechnicianResponse>> Create(
@@ -29,6 +32,7 @@ public class TechniciansController(ITechnicianService technicians) : ControllerB
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = Roles.Manager)]
     [ProducesResponseType<TechnicianResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

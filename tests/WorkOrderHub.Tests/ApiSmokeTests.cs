@@ -1,13 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.AspNetCore.Mvc.Testing;
+using WorkOrderHub.Api.Domain;
 
 namespace WorkOrderHub.Tests;
 
-// WebApplicationFactory starts the real API in memory, so no port and no browser are needed.
+// ApiFactory starts the real API in memory, so no port and no browser are needed.
 // It is the .NET version of Supertest(app), or @SpringBootTest with MockMvc.
-public class ApiSmokeTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class ApiSmokeTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private readonly HttpClient _client = factory.CreateClient();
 
@@ -22,7 +22,9 @@ public class ApiSmokeTests(WebApplicationFactory<Program> factory) : IClassFixtu
     [Fact]
     public async Task Unknown_url_returns_404_as_problem_details()
     {
-        var response = await _client.GetAsync("/no-such-page", TestContext.Current.CancellationToken);
+        var client = factory.CreateClientAs(UserRole.Manager);
+
+        var response = await client.GetAsync("/no-such-page", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);

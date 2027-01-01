@@ -8,7 +8,7 @@ namespace WorkOrderHub.Tests;
 
 public class WorkOrderApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = factory.CreateClientAs(UserRole.Manager);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

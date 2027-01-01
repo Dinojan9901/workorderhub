@@ -4,44 +4,78 @@
 ### Is the API alive?
 GET {{host}}/health
 
+### Log in. It asks for the demo password, so the password is never saved in this file.
+# @name login
+# @prompt password The demo password from user-secrets
+POST {{host}}/api/login
+Content-Type: {{json}}
+
+{ "userName": "manager", "password": "{{password}}" }
+
+###
+@token = {{login.response.body.accessToken}}
+
 ### 1. A customer
 POST {{host}}/api/customers
+Authorization: Bearer {{token}}
 Content-Type: {{json}}
 
 { "name": "Test Customer", "phone": "0110000000", "address": "1 Test Street" }
 
 ### 2. A technician
 POST {{host}}/api/technicians
+Authorization: Bearer {{token}}
 Content-Type: {{json}}
 
 { "name": "Test Technician", "phone": "0110000001" }
 
 ### 3. A spare part
 POST {{host}}/api/parts
+Authorization: Bearer {{token}}
 Content-Type: {{json}}
 
 { "partNumber": "FAN-100", "name": "Fan motor", "unitPrice": 4500 }
 
 ### 4. A work order (use the customer id from step 1 and a date in the future)
 POST {{host}}/api/work-orders
+Authorization: Bearer {{token}}
 Content-Type: {{json}}
 
 { "customerId": 1, "description": "AC is not cooling", "dueAt": "2030-01-05T10:00:00+05:30" }
 
 ### 5. Try to complete it too early: 409
 POST {{host}}/api/work-orders/1/complete
+Authorization: Bearer {{token}}
 
 ### 6. Assign, start, complete
 POST {{host}}/api/work-orders/1/assign
+Authorization: Bearer {{token}}
 Content-Type: {{json}}
 
 { "technicianId": 1 }
 
 ###
 POST {{host}}/api/work-orders/1/start
+Authorization: Bearer {{token}}
 
 ###
 POST {{host}}/api/work-orders/1/complete
+Authorization: Bearer {{token}}
+
+### 7. Five fan motors arrive
+POST {{host}}/api/parts/1/stock
+Authorization: Bearer {{token}}
+Content-Type: {{json}}
+
+{ "quantity": 5 }
+
+### 8. Reserve two of them for a job that is still open
+POST {{host}}/api/work-orders/2/parts
+Authorization: Bearer {{token}}
+Content-Type: {{json}}
+
+{ "partId": 1, "quantity": 2 }
 
 ### Open jobs, most urgent first
 GET {{host}}/api/work-orders?status=New&page=1&pageSize=20
+Authorization: Bearer {{token}}

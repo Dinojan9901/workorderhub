@@ -94,6 +94,33 @@ One entry per real choice: what we chose, the alternative, and why.
 - **Cancel gives the parts back with new plus rows.** The old minus rows stay. The status and the new rows are saved by one `SaveChanges`, so both happen or neither does.
 - **Not built:** giving back one part from a job that goes on. Today only a cancel gives parts back.
 
+## 14. Login with our own JWT (2 Jan 2027)
+
+- **Chose:** `POST /api/login` checks the password and gives a signed token (JWT) for one hour. Every other request must bring the token.
+- **Alternative:** an identity provider with OpenID Connect, for example Microsoft Entra ID. Microsoft's guide says not to make your own access tokens except for testing or a closed system.
+- **Why:** this is a closed system: one API makes the tokens and the same API is the only one that reads them. It also shows how a token works. **For a real company I would use Entra ID**, which also gives reset, lock-out and two-step login.
+- **One secret key (HMAC-SHA256), not a key pair.** Microsoft's guide prefers a key pair, because then other services can check a token without being able to make one. Here there is no other service.
+- **Passwords are saved as a hash** made by ASP.NET Core's `PasswordHasher`. I did not write my own hashing.
+- **A wrong password and an unknown user give the same 401.** A different message would tell an attacker which names exist.
+- **Closed by default.** The fallback policy asks for a login on every endpoint without a label. Forgetting a label makes an endpoint too strict, never open. A test checks that only the login and `/health` are open.
+- **Side effect:** without a login, an unknown URL gives 401 and not 404. That also hides which URLs exist.
+- **Known limits:** a token works until it expires, up to one hour after a technician leaves. There is no limit on login tries yet; that must be added before the API goes online. Users are made by a command (`seed-users`), not by an endpoint.
+
+## 15. Three roles, and one check that a role cannot do (2 Jan 2027)
+
+| Action | Dispatcher | Technician | Manager |
+|---|---|---|---|
+| See everything | yes | yes | yes |
+| Customers, new job, assign, cancel | yes | no | yes |
+| Start, complete, reserve parts | any job | only their own job | any job |
+| Technicians, parts and prices, new stock | no | no | yes |
+
+- **Chose:** `[Authorize(Roles = ...)]` on the controllers for the simple rules, and `JobAccess.Check` in the services for "only their own job".
+- **Why two places:** a role is in the token, so the framework can check it before our code runs. "Is this your job?" needs the job from the database, so the service asks it after loading the job.
+- **Alternative:** ASP.NET Core's resource-based authorization (`IAuthorizationService` with a handler). It does the same with more classes. For one rule, one method is easier to read.
+- **The office can start and complete any job**, because a technician may have no internet and phone the office.
+- **Every technician can see all jobs.** In a small company they help each other. In a bigger one I would show only their own.
+
 ## Known gap: two people change the same job at once
 
 Two dispatchers can both read a job as New and both assign it. The last save wins, and nobody is told. The same is true for the last part in stock: two requests can both count 1 and both take it. Phase 1 does not solve this. Phase 2 brings `rowversion`, which is made for this problem.

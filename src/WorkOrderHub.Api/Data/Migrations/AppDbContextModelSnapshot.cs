@@ -144,6 +144,42 @@ namespace WorkOrderHub.Api.Data.Migrations
                     b.ToTable("Technicians");
                 });
 
+            modelBuilder.Entity("WorkOrderHub.Api.Domain.User", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("TechnicianId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TechnicianId");
+
+                    b.HasIndex("UserName")
+                        .IsUnique();
+
+                    b.ToTable("Users");
+                });
+
             modelBuilder.Entity("WorkOrderHub.Api.Domain.WorkOrder", b =>
                 {
                     b.Property<int>("Id")
@@ -202,6 +238,16 @@ namespace WorkOrderHub.Api.Data.Migrations
                     b.Navigation("Part");
 
                     b.Navigation("WorkOrder");
+                });
+
+            modelBuilder.Entity("WorkOrderHub.Api.Domain.User", b =>
+                {
+                    b.HasOne("WorkOrderHub.Api.Domain.Technician", "Technician")
+                        .WithMany()
+                        .HasForeignKey("TechnicianId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Technician");
                 });
 
             modelBuilder.Entity("WorkOrderHub.Api.Domain.WorkOrder", b =>
