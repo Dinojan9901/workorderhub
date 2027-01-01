@@ -27,6 +27,7 @@ builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<ITechnicianService, TechnicianService>();
 builder.Services.AddScoped<IPartService, PartService>();
 builder.Services.AddScoped<IWorkOrderService, WorkOrderService>();
+builder.Services.AddScoped<IStockService, StockService>();
 builder.Services.AddSingleton(TimeProvider.System);   // the real clock; tests use a fixed one
 
 var app = builder.Build();

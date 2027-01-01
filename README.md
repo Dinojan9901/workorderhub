@@ -2,7 +2,7 @@
 
 A field-service API. A customer reports a fault, a dispatcher creates a work order, a technician is assigned, and the job is finished or cancelled.
 
-**Status:** in progress. Working now: customers, technicians, parts and work orders. Next: spare-parts reservation, login with roles, reports and cloud deployment.
+**Status:** in progress. Working now: customers, technicians, parts, work orders and a stock ledger. Next: safe reservations when many people ask at once, login with roles, reports and cloud deployment.
 
 **Built with:** C#, ASP.NET Core on .NET 10, EF Core, SQL Server 2025 in Docker, xUnit.
 
@@ -57,6 +57,8 @@ The tests use an in-memory SQLite database, so they do not need Docker.
 | Customers | `GET`, `POST /api/customers` · `GET`, `PUT /api/customers/{id}` |
 | Technicians | `GET`, `POST /api/technicians` · `GET`, `PUT /api/technicians/{id}` |
 | Parts | `GET`, `POST /api/parts` · `GET`, `PUT /api/parts/{id}` |
+| Stock | `GET`, `POST /api/parts/{id}/stock` (see the stock, receive new parts) |
+| Parts of a job | `GET`, `POST /api/work-orders/{id}/parts` (see and reserve) |
 | Work orders | `GET`, `POST /api/work-orders` · `GET /api/work-orders/{id}` |
 | Status moves | `POST /api/work-orders/{id}/assign`, `/start`, `/complete`, `/cancel` |
 

@@ -84,6 +84,16 @@ One entry per real choice: what we chose, the alternative, and why.
 - **Alternative:** calling `DateTime.UtcNow` inside the service.
 - **Why:** a test can choose the time, so "the due date must be in the future" gives the same result every day.
 
+## 13. Stock is a list of movements, like a bank statement (31 Dec 2026)
+
+- **Chose:** a `StockMovements` table. Each row is plus (received, released) or minus (reserved). The stock of a part is the sum of its rows.
+- **Alternative:** one `Quantity` column on the part that goes up and down.
+- **Why:** a single number cannot explain itself. With the list I can answer "where did the 3 motors go?", because each row has the job and the time. Rows are added, never changed: the properties are `init`, so the code cannot edit a saved row.
+- **Cost:** reading the stock means adding up rows. That is fine for a small company. With millions of rows I would also keep a running total and check it against the list.
+- **The price is copied onto each row.** If the price of a part goes up next month, the cost of an old job must not change.
+- **Cancel gives the parts back with new plus rows.** The old minus rows stay. The status and the new rows are saved by one `SaveChanges`, so both happen or neither does.
+- **Not built:** giving back one part from a job that goes on. Today only a cancel gives parts back.
+
 ## Known gap: two people change the same job at once
 
-Two dispatchers can both read a job as New and both assign it. The last save wins, and nobody is told. Phase 1 does not solve this. Phase 2 brings `rowversion`, which is made for this problem.
+Two dispatchers can both read a job as New and both assign it. The last save wins, and nobody is told. The same is true for the last part in stock: two requests can both count 1 and both take it. Phase 1 does not solve this. Phase 2 brings `rowversion`, which is made for this problem.

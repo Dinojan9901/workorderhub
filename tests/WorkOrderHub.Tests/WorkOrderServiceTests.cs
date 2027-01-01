@@ -25,7 +25,8 @@ public sealed class WorkOrderServiceTests : IDisposable
         _db = _database.CreateContext();
         _db.AddRange(_customer, _first, _second, _inactive);
         _db.SaveChanges();
-        _service = new WorkOrderService(_db, new WorkOrderStatusRules(), new FixedClock(Now));
+        var clock = new FixedClock(Now);
+        _service = new WorkOrderService(_db, new WorkOrderStatusRules(), new StockService(_db, clock), clock);
     }
 
     [Fact]

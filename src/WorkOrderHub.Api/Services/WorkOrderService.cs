@@ -8,7 +8,8 @@ using WorkOrderHub.Api.Errors;
 namespace WorkOrderHub.Api.Services;
 
 // The clock comes from outside (TimeProvider), so a test can choose the time.
-public class WorkOrderService(AppDbContext db, IWorkOrderStatusRules rules, TimeProvider clock) : IWorkOrderService
+public class WorkOrderService(
+    AppDbContext db, IWorkOrderStatusRules rules, IStockService stock, TimeProvider clock) : IWorkOrderService
 {
     // An expression, not a normal method: EF Core reads it and builds the SQL joins from it.
     private static readonly Expression<Func<WorkOrder, WorkOrderResponse>> ToResponse = w => new WorkOrderResponse(
@@ -104,7 +105,8 @@ public class WorkOrderService(AppDbContext db, IWorkOrderStatusRules rules, Time
         var workOrder = await FindAsync(id, cancellationToken);
         Move(workOrder, to);
         if (to == WorkOrderStatus.Completed) workOrder.CompletedAt = UtcNow;
-        await db.SaveChangesAsync(cancellationToken);
+        if (to == WorkOrderStatus.Cancelled) await stock.ReleaseForJobAsync(id, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);   // one transaction: the status and the stock lines, or nothing
         return await GetAsync(id, cancellationToken);
     }
 

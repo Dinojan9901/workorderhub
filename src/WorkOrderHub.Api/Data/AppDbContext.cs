@@ -9,6 +9,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Technician> Technicians => Set<Technician>();
     public DbSet<Part> Parts => Set<Part>();
     public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -48,6 +49,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 .HasForeignKey(w => w.CustomerId).OnDelete(DeleteBehavior.Restrict);
             workOrder.HasOne(w => w.Technician).WithMany()
                 .HasForeignKey(w => w.TechnicianId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<StockMovement>(movement =>
+        {
+            movement.Property(m => m.Type).HasConversion<string>().HasMaxLength(20);
+            movement.Property(m => m.UnitPrice).HasPrecision(18, 2);
+
+            movement.HasOne(m => m.Part).WithMany()
+                .HasForeignKey(m => m.PartId).OnDelete(DeleteBehavior.Restrict);
+            movement.HasOne(m => m.WorkOrder).WithMany()
+                .HasForeignKey(m => m.WorkOrderId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

@@ -80,6 +80,44 @@ namespace WorkOrderHub.Api.Data.Migrations
                     b.ToTable("Parts");
                 });
 
+            modelBuilder.Entity("WorkOrderHub.Api.Domain.StockMovement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PartId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("WorkOrderId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartId");
+
+                    b.HasIndex("WorkOrderId");
+
+                    b.ToTable("StockMovements");
+                });
+
             modelBuilder.Entity("WorkOrderHub.Api.Domain.Technician", b =>
                 {
                     b.Property<int>("Id")
@@ -146,6 +184,24 @@ namespace WorkOrderHub.Api.Data.Migrations
                     b.HasIndex("TechnicianId");
 
                     b.ToTable("WorkOrders");
+                });
+
+            modelBuilder.Entity("WorkOrderHub.Api.Domain.StockMovement", b =>
+                {
+                    b.HasOne("WorkOrderHub.Api.Domain.Part", "Part")
+                        .WithMany()
+                        .HasForeignKey("PartId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WorkOrderHub.Api.Domain.WorkOrder", "WorkOrder")
+                        .WithMany()
+                        .HasForeignKey("WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Part");
+
+                    b.Navigation("WorkOrder");
                 });
 
             modelBuilder.Entity("WorkOrderHub.Api.Domain.WorkOrder", b =>
