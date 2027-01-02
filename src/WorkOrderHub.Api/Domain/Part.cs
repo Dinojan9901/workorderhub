@@ -8,4 +8,7 @@ public class Part : IAudited
     public required string PartNumber { get; set; }
     public required string Name { get; set; }
     public decimal UnitPrice { get; set; }
+
+    // SQL Server gives the row a new number at every change. We never set it.
+    public byte[] RowVersion { get; set; } = [];
 }

@@ -132,6 +132,23 @@ One entry per real choice: what we chose, the alternative, and why.
 - **New rows are not in the trail.** A work order and a stock line each have `CreatedBy` and `CreatedAt` instead.
 - **Known limits:** commands that go around the change tracker (`ExecuteUpdate` or plain SQL) write no line, so this project does not use them for changes. Old phone numbers and addresses stay in the trail, so a real company must decide how long to keep them.
 
-## Known gap: two people change the same job at once
+## 17. `rowversion` decides who gets the last part (2 Jan 2027)
 
-Two dispatchers can both read a job as New and both assign it. The last save wins, and nobody is told. The same is true for the last part in stock: two requests can both count 1 and both take it. Phase 1 does not solve this. Phase 2 brings `rowversion`, which is made for this problem.
+- **The problem:** two requests both count 1 part, both think "yes", and both take it. The same happens when two people change one job.
+- **Chose:** optimistic concurrency. `Parts` and `WorkOrders` have a `rowversion` column, a number that SQL Server changes at every update. EF Core adds "and only if the version is still the one I read" to each `UPDATE`. If nobody matches, nothing is saved.
+- **A stock line does not change the part row**, so its version would stay the same. The reservation therefore saves one value of the part and of the job again, without changing it. That is enough for SQL Server to check the old version and give a new one.
+- **The order matters:** read the part with its version first, then count the stock. The other way round, somebody could take a part between the count and the read, and nobody would notice.
+- **Why the job too:** somebody may cancel the job at the same moment. Without it, a cancelled job could keep a part forever.
+- **After a conflict** the service starts again with fresh numbers, at most 5 times. Most requests then see "0 left" and get a clear 409. Status changes are not repeated: the person gets a 409 and must look again.
+
+| Test (real SQL Server, 2 Jan 2027) | Without protection | With `rowversion` |
+|---|---|---|
+| 1 part, 20 requests at once, 5 rounds | 11, 12, 14, 16 and 17 requests got the part; stock down to -16 | 1 request in every round, nineteen `409`, stock 0 |
+| 10 parts, 20 requests at once, 3 rounds | 13, 13 and 10 requests got one; stock -3, -3 and 0 | 10 in every round, stock 0 |
+| Same job cancelled twice at once, 10 jobs | parts given back twice in all 10; stock 20 instead of 10 | given back once; stock 10 |
+| Reserve and cancel at once, 10 jobs | 9 parts stuck on a cancelled job | 0 |
+| Two people read a job, then both save | the second silently overwrites the first | the second is refused |
+
+- **Alternative: a row lock.** Lock the part row first (`UPDLOCK` in SQL Server, `SELECT ... FOR UPDATE` in PostgreSQL), then count. The others wait in a queue instead of trying again. I used a row lock in LendLot. It is better when many people want the same row all day. `rowversion` is better when conflicts are rare, because nobody waits. A spare part at a small company is rarely wanted twice in the same second.
+- **Alternative: let the database refuse it with a constraint.** In LendLot an exclusion constraint stops two bookings that overlap. SQL Server has no exclusion constraint, and "the sum must not be below zero" covers many rows, which a normal `CHECK` cannot see.
+- **Known limits:** with very many requests for one part, a request can lose 5 times and get a 409 although parts are left; the client can try again. And the version is not sent to the client: if a screen was opened 10 minutes ago, the API cannot know that. For that, the version would go out as an `ETag` and come back in `If-Match`.

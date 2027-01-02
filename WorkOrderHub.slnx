@@ -3,6 +3,7 @@
     <Project Path="src/WorkOrderHub.Api/WorkOrderHub.Api.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/WorkOrderHub.IntegrationTests/WorkOrderHub.IntegrationTests.csproj" />
     <Project Path="tests/WorkOrderHub.Tests/WorkOrderHub.Tests.csproj" />
   </Folder>
 </Solution>

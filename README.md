@@ -2,7 +2,7 @@
 
 A field-service API. A customer reports a fault, a dispatcher creates a work order, a technician is assigned, and the job is finished or cancelled.
 
-**Status:** in progress. Working now: customers, technicians, parts, work orders, a stock ledger, login with roles, and an audit trail. Next: safe reservations when many people ask at once, reports and cloud deployment.
+**Status:** in progress. Working now: customers, technicians, parts, work orders, a stock ledger with safe reservations, login with roles, and an audit trail. Next: reports in SQL and cloud deployment.
 
 **Built with:** C#, ASP.NET Core on .NET 10, EF Core, SQL Server 2025 in Docker, JWT, xUnit.
 
@@ -57,10 +57,26 @@ Open <http://localhost:5092/scalar> to read and try the API.
 ## Test it
 
 ```powershell
-dotnet test
+# Fast tests: in-memory SQLite, no Docker needed
+dotnet test --project tests/WorkOrderHub.Tests
+
+# Tests on the real SQL Server: start Docker first. They use their own database, WorkOrderHub_Tests
+dotnet test --project tests/WorkOrderHub.IntegrationTests
 ```
 
-The tests use an in-memory SQLite database, so they do not need Docker.
+## Who gets the last part?
+
+Twenty requests ask for the last part at the same moment. Only one may get it. The tests were first run without any protection, and then with a SQL Server `rowversion`:
+
+| Test (real SQL Server, 2 Jan 2027) | Without protection | With `rowversion` |
+|---|---|---|
+| 1 part, 20 requests at once, 5 rounds | 11, 12, 14, 16 and 17 requests got the part; stock down to -16 | 1 request in every round, nineteen `409`, stock 0 |
+| 10 parts, 20 requests at once, 3 rounds | 13, 13 and 10 requests got one; stock -3, -3 and 0 | 10 in every round, stock 0 |
+| Same job cancelled twice at once, 10 jobs | parts given back twice in all 10; stock 20 instead of 10 | given back once; stock 10 |
+| Reserve and cancel at once, 10 jobs | 9 parts stuck on a cancelled job | 0 |
+| Two people read a job, then both save | the second silently overwrites the first | the second is refused |
+
+How it works, and the alternatives: [design decision 17](notes/design_decisions.md).
 
 ## Endpoints
 
@@ -88,5 +104,6 @@ Errors use the problem details format (RFC 9457): 400 for a wrong field, 401 wit
 | `src/WorkOrderHub.Api/Controllers` | The endpoints |
 | `src/WorkOrderHub.Api/Auth` | Login, tokens and roles |
 | `src/WorkOrderHub.Api/Errors` | Turns exceptions into problem details |
-| `tests/WorkOrderHub.Tests` | Unit and endpoint tests |
+| `tests/WorkOrderHub.Tests` | Fast unit and endpoint tests |
+| `tests/WorkOrderHub.IntegrationTests` | Many requests at once, on the real SQL Server |
 | `notes` | [Design decisions](notes/design_decisions.md) and [real bugs](notes/bugs.md) |

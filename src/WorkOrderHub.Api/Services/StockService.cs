@@ -10,6 +10,7 @@ namespace WorkOrderHub.Api.Services;
 public class StockService(AppDbContext db, ICurrentUser user, TimeProvider clock) : IStockService
 {
     private const int NewestMovements = 50;
+    private const int MaxAttempts = 5;
 
     public async Task<StockResponse> GetAsync(int partId, CancellationToken cancellationToken)
     {
@@ -54,6 +55,27 @@ public class StockService(AppDbContext db, ICurrentUser user, TimeProvider clock
     public async Task<List<JobPartResponse>> ReserveAsync(
         int workOrderId, ReservePartRequest request, CancellationToken cancellationToken)
     {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await TryReserveAsync(workOrderId, request, cancellationToken);
+                return await ListForJobAsync(workOrderId, cancellationToken);
+            }
+            // Somebody changed this part or this job between our read and our save, so nothing was saved.
+            // Forget what we read and start again with fresh numbers. After the last attempt the client gets a 409.
+            catch (DbUpdateConcurrencyException) when (attempt < MaxAttempts)
+            {
+                db.ChangeTracker.Clear();
+            }
+        }
+    }
+
+    private async Task TryReserveAsync(
+        int workOrderId, ReservePartRequest request, CancellationToken cancellationToken)
+    {
+        // The order matters: first read the rows with their versions, then count the stock.
+        // If somebody takes a part after our count, the version we hold is old and our save is refused.
         var workOrder = await FindJobAsync(workOrderId, cancellationToken);
         JobAccess.Check(user, workOrder);
         if (workOrder.Status is WorkOrderStatus.Completed or WorkOrderStatus.Cancelled)
@@ -68,8 +90,12 @@ public class StockService(AppDbContext db, ICurrentUser user, TimeProvider clock
                 $"Not enough of part {part.PartNumber}: you asked for {request.Quantity}, {available} left.");
 
         AddMovement(part.Id, workOrderId, StockMovementType.Reserved, -request.Quantity, part.UnitPrice);
+
+        // A new stock line does not change the part or the job, so their versions would stay the same.
+        // Saving the same value again makes SQL Server check the old version and give a new one.
+        db.Entry(part).Property(p => p.Name).IsModified = true;
+        db.Entry(workOrder).Property(w => w.Status).IsModified = true;   // it may be cancelled right now
         await db.SaveChangesAsync(cancellationToken);
-        return await ListForJobAsync(workOrderId, cancellationToken);
     }
 
     public async Task ReleaseForJobAsync(int workOrderId, CancellationToken cancellationToken)

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace WorkOrderHub.Api.Errors;
 
@@ -30,6 +31,12 @@ public class ApiExceptionHandler(IProblemDetailsService problemDetailsService) :
             {
                 Status = StatusCodes.Status409Conflict,
                 Detail = exception.Message
+            },
+            // rowversion found out that the row changed after we read it. Nothing was saved.
+            DbUpdateConcurrencyException => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Detail = "Somebody else changed this at the same moment. Load it again and retry."
             },
             InvalidFieldException invalid => new ValidationProblemDetails(
                 new Dictionary<string, string[]> { [invalid.Field] = [invalid.Message] })

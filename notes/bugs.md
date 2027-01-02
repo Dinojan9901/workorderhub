@@ -18,7 +18,7 @@ Copy this block for each new bug:
 - **How it was found:** by testing the real connection string from Windows before the commit, not only inside the container. A wrong password gave the same error, so the password was not the cause. Then each address was tested alone: `127.0.0.1` was open, `::1` was refused.
 - **Cause:** the connection string said `localhost`. Windows resolves that to the IPv6 address `::1` first, but `compose.yaml` opens the port only on the IPv4 address `127.0.0.1`.
 - **What changed:** the setup script now writes `Server=127.0.0.1,1433`. The port stays closed to the network.
-- **Test that now catches it:** none yet. The integration tests in Phase 2 will connect to a real SQL Server.
+- **Test that now catches it:** the SQL Server tests (added 2 Jan 2027) use the same connection string.
 
 ## 2. The setup script worked in one terminal and failed in another (26 Dec 2026)
 
@@ -45,3 +45,12 @@ Copy this block for each new bug:
 - **Cause:** our code does not use this library. `dotnet nuget why` showed the way in: the JWT package needs `Microsoft.IdentityModel.Tokens` 8.19.2, and that one asks for 10.0.2. NuGet takes the version that is asked for, not the newest one.
 - **What changed:** one extra line in the project file asks for the fixed version, 10.0.16. The .NET runtime on this PC was already 10.0.16, which has the same fix.
 - **Test that now catches it:** the build prints the warning again if a package has a known problem. It does not stop the build, because then a new entry in the public list could break it on any day.
+
+## 5. Two test classes deleted each other's database (2 Jan 2027)
+
+- **What happened:** the first run of the SQL Server tests failed with "Cannot drop database because it is currently in use" and "Database already exists".
+- **How it was found:** the tests were expected to fail that day, because the protection was not built yet. But the messages were about the database and not about the stock, so they were failing for the wrong reason.
+- **Cause:** xUnit runs test classes side by side. Both classes asked for the shared API at the same moment, before it was ready, so it was started twice. Each start deletes and creates the test database.
+- **What changed:** the tests in this project run one after the other (`ParallelMode.None`). That is also more honest: 20 requests at once must not be mixed with the requests of another test.
+- **What it taught:** read why a test fails, also when you expect it to fail.
+- **Test that now catches it:** the SQL Server tests themselves. They cannot pass if the database disappears.

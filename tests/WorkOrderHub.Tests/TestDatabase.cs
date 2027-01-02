@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using WorkOrderHub.Api.Data;
 
 namespace WorkOrderHub.Tests;
@@ -19,7 +20,8 @@ public sealed class TestDatabase : IDisposable
 
     // Use a new context to check what was really saved, not what an old context remembers.
     public AppDbContext CreateContext() =>
-        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
+        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection)
+            .ReplaceService<IModelCustomizer, SqliteRowVersion>().Options);
 
     public void Dispose() => _connection.Dispose();
 }

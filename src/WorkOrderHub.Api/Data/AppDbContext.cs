@@ -39,12 +39,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             part.HasIndex(p => p.PartNumber).IsUnique();
             part.Property(p => p.Name).HasMaxLength(100);
             part.Property(p => p.UnitPrice).HasPrecision(18, 2);
+            part.Property(p => p.RowVersion).IsRowVersion();
         });
 
         modelBuilder.Entity<WorkOrder>(workOrder =>
         {
             workOrder.Property(w => w.Description).HasMaxLength(500);
             workOrder.Property(w => w.CreatedBy).HasMaxLength(50);
+            workOrder.Property(w => w.RowVersion).IsRowVersion();
             workOrder.Property(w => w.Status).HasConversion<string>().HasMaxLength(20);
 
             // Restrict: the database refuses to delete a customer or technician who has jobs.

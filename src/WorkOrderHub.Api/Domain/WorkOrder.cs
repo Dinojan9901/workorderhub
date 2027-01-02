@@ -22,4 +22,7 @@ public class WorkOrder : IAudited
     public DateTime CreatedAt { get; set; }
     public DateTime DueAt { get; set; }
     public DateTime? CompletedAt { get; set; }
+
+    // SQL Server gives the row a new number at every change. We never set it.
+    public byte[] RowVersion { get; set; } = [];
 }

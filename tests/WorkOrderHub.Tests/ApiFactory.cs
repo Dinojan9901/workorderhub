@@ -26,6 +26,7 @@ public class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.AddDbContext<AppDbContext>((provider, options) => options
                 .UseSqlite(_connection)
+                .ReplaceService<IModelCustomizer, SqliteRowVersion>()
                 .AddInterceptors(provider.GetRequiredService<AuditInterceptor>()));
         });
     }
