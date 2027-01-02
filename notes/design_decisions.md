@@ -152,3 +152,32 @@ One entry per real choice: what we chose, the alternative, and why.
 - **Alternative: a row lock.** Lock the part row first (`UPDLOCK` in SQL Server, `SELECT ... FOR UPDATE` in PostgreSQL), then count. The others wait in a queue instead of trying again. I used a row lock in LendLot. It is better when many people want the same row all day. `rowversion` is better when conflicts are rare, because nobody waits. A spare part at a small company is rarely wanted twice in the same second.
 - **Alternative: let the database refuse it with a constraint.** In LendLot an exclusion constraint stops two bookings that overlap. SQL Server has no exclusion constraint, and "the sum must not be below zero" covers many rows, which a normal `CHECK` cannot see.
 - **Known limits:** with very many requests for one part, a request can lose 5 times and get a 409 although parts are left; the client can try again. And the version is not sent to the client: if a screen was opened 10 minutes ago, the API cannot know that. For that, the version would go out as an `ETag` and come back in `If-Match`.
+
+## 18. Two reports written in SQL: a view and a stored procedure (2 Jan 2027)
+
+- **`dbo.LateJobs` is a view:** a saved `SELECT` with a name. The API, and later Power BI, read it like a table, so "late" means the same thing everywhere: still open, and the due date has passed.
+- **`dbo.MonthlyPartsCost` is a stored procedure:** it takes a start and an end date and returns one row for each month.
+- **Alternative:** write both as LINQ in C#. EF Core could do it. But a report tool cannot call C#, and the rule would then be written twice.
+- **Cost:** the SQL lives in a migration and the compiler does not check it. So both are tested on the real SQL Server.
+- **Only completed jobs count for the cost**, in the month they were finished. The parts of an open job may still come back. The price is the one saved on the stock line, not today's price.
+- **The end date is not included.** 2026 is `2026-01-01` to `2027-01-01`. With "up to 31 December" it is easy to lose everything after midnight on the last day. A test uses the last second of January and the first second of February.
+- **Known limits:** months are counted in UTC, so a job finished in Sri Lanka on the 1st between 00:00 and 05:30 lands in the month before. `DaysLate` counts midnights in UTC, not full 24 hours. The procedure needs about 2 seconds for a year on my laptop; for a report that is fine.
+
+## 19. One index for the open jobs, measured before and after (2 Jan 2027)
+
+- **The problem:** to show 20 late jobs, SQL Server read all 100,000 jobs, and almost all of them are finished.
+- **Chose:** an index on `(Status, DueAt)`. It is like a phone book sorted by status and then by date.
+- **Why this order:** first the column with "equals" (`Status`), then the one with "less than" (`DueAt`). The other way round, SQL Server would read every old date and throw away the finished jobs.
+
+| First page of late jobs, 100,002 jobs, 450 of them late | Before | After |
+|---|---|---|
+| How SQL Server finds them | reads the whole table (Clustered Index Scan) | jumps to the open jobs (Index Seek) |
+| Time, runs 2 to 6 | 336 to 536 ms | 30 to 38 ms |
+| CPU time, runs 2 to 6 | 321 to 535 ms | 20 to 33 ms |
+| Pages read from `WorkOrders` | 1,856 | about 1,395 |
+
+Measured with [measure-late-jobs.sql](../sql/measure-late-jobs.sql). The real plans are in [plans](plans): open the `.sqlplan` files in SSMS or in VS Code with the SQL Server extension.
+
+- **Why are the pages not much fewer?** The index has only the status, the date and the id. For the other columns SQL Server goes back to the table once for each of the 450 late jobs, and each time costs about 3 pages. It is still more than ten times faster, because it looks at 450 rows and not at 100,000.
+- **Alternative: put all columns into the index (`INCLUDE`).** Tried it: 16 pages and 4 to 26 ms. But that index is 8.0 MB, twice as big as the one I chose (3.9 MB) and more than half of the table (14.5 MB). Every new job would be written twice. 30 ms is fast enough.
+- **The price of an index:** every insert and every status change must update it too. So there is one, for a question that is asked all day, and not one for each column.

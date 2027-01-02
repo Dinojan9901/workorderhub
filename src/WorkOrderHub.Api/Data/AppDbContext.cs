@@ -12,6 +12,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<User> Users => Set<User>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+    public DbSet<LateJob> LateJobs => Set<LateJob>();   // a view, only for reading
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -48,6 +49,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             workOrder.Property(w => w.CreatedBy).HasMaxLength(50);
             workOrder.Property(w => w.RowVersion).IsRowVersion();
             workOrder.Property(w => w.Status).HasConversion<string>().HasMaxLength(20);
+
+            // Like a phone book sorted by status, then by due date. The late-jobs report and the job list
+            // can jump to the open jobs and do not read the finished ones.
+            workOrder.HasIndex(w => new { w.Status, w.DueAt });
 
             // Restrict: the database refuses to delete a customer or technician who has jobs.
             workOrder.HasOne(w => w.Customer).WithMany()
@@ -87,6 +92,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             audit.Property(a => a.OldValue).HasMaxLength(500);   // as long as the longest audited text
             audit.Property(a => a.NewValue).HasMaxLength(500);
             audit.HasIndex(a => new { a.Entity, a.EntityId });   // "all changes of work order 5"
+        });
+
+        // ToView: the migrations don't make a table for it. The view itself is SQL in the AddReports migration.
+        modelBuilder.Entity<LateJob>(job =>
+        {
+            job.HasNoKey().ToView("LateJobs");
+            job.Property(j => j.Status).HasConversion<string>();
         });
     }
 }

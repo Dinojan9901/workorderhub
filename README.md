@@ -2,7 +2,7 @@
 
 A field-service API. A customer reports a fault, a dispatcher creates a work order, a technician is assigned, and the job is finished or cancelled.
 
-**Status:** in progress. Working now: customers, technicians, parts, work orders, a stock ledger with safe reservations, login with roles, and an audit trail. Next: reports in SQL and cloud deployment.
+**Status:** in progress. Working now: customers, technicians, parts, work orders, a stock ledger with safe reservations, login with roles, an audit trail, and two reports in T-SQL. Next: cloud deployment.
 
 **Built with:** C#, ASP.NET Core on .NET 10, EF Core, SQL Server 2025 in Docker, JWT, xUnit.
 
@@ -45,6 +45,12 @@ Open <http://localhost:5092/scalar> to read and try the API.
 
 **To log in:** the demo users are `dispatcher`, `technician` and `manager`. They share one random password. Show it with `dotnet user-secrets list --project src/WorkOrderHub.Api`. Send it to `POST /api/login`, then paste the `accessToken` into the Bearer Token box on the API page.
 
+**To see the reports with data:** load 100,000 made-up jobs. It takes a few minutes.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/load-sample-data.ps1
+```
+
 ## Who can do what
 
 | Action | Dispatcher | Technician | Manager |
@@ -53,6 +59,8 @@ Open <http://localhost:5092/scalar> to read and try the API.
 | Customers, new job, assign, cancel, history | yes | no | yes |
 | Start, complete, reserve parts | any job | only their own job | any job |
 | Technicians, parts and prices, new stock | no | no | yes |
+| Report: late jobs | yes | no | yes |
+| Report: parts cost | no | no | yes |
 
 ## Test it
 
@@ -78,6 +86,19 @@ Twenty requests ask for the last part at the same moment. Only one may get it. T
 
 How it works, and the alternatives: [design decision 17](notes/design_decisions.md).
 
+## One index, before and after
+
+The late-jobs report is a T-SQL view, and the monthly parts cost is a stored procedure. One index on `(Status, DueAt)` changed the late-jobs query from reading the whole table to a seek:
+
+| First page of late jobs, 100,002 jobs, 450 of them late | Before | After |
+|---|---|---|
+| How SQL Server finds them | reads the whole table (Clustered Index Scan) | jumps to the open jobs (Index Seek) |
+| Time, runs 2 to 6 | 336 to 536 ms | 30 to 38 ms |
+| CPU time, runs 2 to 6 | 321 to 535 ms | 20 to 33 ms |
+| Pages read from `WorkOrders` | 1,856 | about 1,395 |
+
+The plans and the reasons, also why the index does not hold all columns: [design decision 19](notes/design_decisions.md).
+
 ## Endpoints
 
 | Area | Endpoints |
@@ -89,6 +110,7 @@ How it works, and the alternatives: [design decision 17](notes/design_decisions.
 | Stock | `GET`, `POST /api/parts/{id}/stock` (see the stock, receive new parts) |
 | Parts of a job | `GET`, `POST /api/work-orders/{id}/parts` (see and reserve) |
 | Work orders | `GET`, `POST /api/work-orders` · `GET /api/work-orders/{id}` |
+| Reports | `GET /api/reports/late-jobs` · `GET /api/reports/parts-cost?from=2026-01-01&to=2027-01-01` |
 | History of a job | `GET /api/work-orders/{id}/history` (who changed what, and when) |
 | Status moves | `POST /api/work-orders/{id}/assign`, `/start`, `/complete`, `/cancel` |
 
@@ -104,6 +126,7 @@ Errors use the problem details format (RFC 9457): 400 for a wrong field, 401 wit
 | `src/WorkOrderHub.Api/Controllers` | The endpoints |
 | `src/WorkOrderHub.Api/Auth` | Login, tokens and roles |
 | `src/WorkOrderHub.Api/Errors` | Turns exceptions into problem details |
+| `sql` | Sample data and the measuring script |
 | `tests/WorkOrderHub.Tests` | Fast unit and endpoint tests |
-| `tests/WorkOrderHub.IntegrationTests` | Many requests at once, on the real SQL Server |
+| `tests/WorkOrderHub.IntegrationTests` | Many requests at once, and the reports, on the real SQL Server |
 | `notes` | [Design decisions](notes/design_decisions.md) and [real bugs](notes/bugs.md) |

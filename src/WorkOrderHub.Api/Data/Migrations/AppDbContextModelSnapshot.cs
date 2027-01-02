@@ -94,6 +94,37 @@ namespace WorkOrderHub.Api.Data.Migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("WorkOrderHub.Api.Domain.LateJob", b =>
+                {
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("DaysLate")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("DueAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TechnicianName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("WorkOrderId")
+                        .HasColumnType("int");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("LateJobs", (string)null);
+                });
+
             modelBuilder.Entity("WorkOrderHub.Api.Domain.Part", b =>
                 {
                     b.Property<int>("Id")
@@ -284,6 +315,8 @@ namespace WorkOrderHub.Api.Data.Migrations
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("TechnicianId");
+
+                    b.HasIndex("Status", "DueAt");
 
                     b.ToTable("WorkOrders");
                 });

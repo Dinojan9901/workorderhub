@@ -54,3 +54,11 @@ Copy this block for each new bug:
 - **What changed:** the tests in this project run one after the other (`ParallelMode.None`). That is also more honest: 20 requests at once must not be mixed with the requests of another test.
 - **What it taught:** read why a test fails, also when you expect it to fail.
 - **Test that now catches it:** the SQL Server tests themselves. They cannot pass if the database disappears.
+
+## 6. The "same" sample data was different each time (2 Jan 2027)
+
+- **What happened:** the script for the sample data said that each run makes the same data. The first load had 93,420 stock lines and the next one 93,764.
+- **How it was found:** the late-jobs report showed "Sample job 1000" with the id 73008. The ids were not in the order of the job numbers.
+- **Cause:** an `INSERT ... SELECT` without `ORDER BY` may give out the ids in any order. Later steps of the script counted with these ids.
+- **What changed:** every `INSERT` has an `ORDER BY`. The script was then loaded into two databases, and a checksum over all rows was the same in both. The first measurements were thrown away and made again.
+- **Test that now catches it:** none automatic. The check by hand is the checksum.
