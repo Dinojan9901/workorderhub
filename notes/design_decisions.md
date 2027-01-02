@@ -181,3 +181,31 @@ Measured with [measure-late-jobs.sql](../sql/measure-late-jobs.sql). The real pl
 - **Why are the pages not much fewer?** The index has only the status, the date and the id. For the other columns SQL Server goes back to the table once for each of the 450 late jobs, and each time costs about 3 pages. It is still more than ten times faster, because it looks at 450 rows and not at 100,000.
 - **Alternative: put all columns into the index (`INCLUDE`).** Tried it: 16 pages and 4 to 26 ms. But that index is 8.0 MB, twice as big as the one I chose (3.9 MB) and more than half of the table (14.5 MB). Every new job would be written twice. 30 ms is fast enough.
 - **The price of an index:** every insert and every status change must update it too. So there is one, for a question that is asked all day, and not one for each column.
+
+## 20. The image is built in two stages and contains no secret (2 Jan 2027)
+
+- **Chose:** a Dockerfile with two stages. The first has the compiler and builds the app. The second has only the ASP.NET Core runtime and the finished files: 458 MB. The build image alone is 1.3 GB.
+- **Alternative:** the .NET SDK can make an image without a Dockerfile (`dotnet publish /t:PublishContainer`). It is shorter, but a Dockerfile shows every step and works the same way for other languages.
+- **Not root:** the app runs as the normal user that Microsoft's image already has.
+- **`.dockerignore` hides everything and then names what Docker may see.** The usual way is to list the bad files, but then a forgotten one goes in. Here a forgotten file stays out. This folder has a `.env` with a real password.
+- **Settings come from outside** as environment variables when the container starts. Everybody who has an image can read everything in it.
+- **Base images use the tag `10.0`**, not one exact build. A new build then gets the security fixes of that month. The cost: two builds on different days are not exactly the same.
+
+## 21. GitHub Actions uses the same compose file and a real SQL Server (2 Jan 2027)
+
+- **Chose:** two jobs that run at the same time. One builds and runs all tests, the other builds the image, starts it and checks two answers: `/health` works, and the API says 401 without a login.
+- **Why a real SQL Server:** the most important tests need `rowversion`, a view and a procedure. SQLite has none of them.
+- **Why `compose.yaml`:** the same SQL Server version and settings as on my PC, written down in one place.
+- **Alternative: a service container** in the workflow file. It needs the password in the file or saved at GitHub. With compose, the workflow makes a new random password for each run.
+- **Alternative: Testcontainers,** a library that starts the database from the test code. Good for bigger teams. Here it would be one more thing to learn and explain.
+- **The workflow may only read the code** (`permissions: contents: read`).
+
+## 22. Ready for the internet: a login limit and a patient database connection (2 Jan 2027)
+
+- **Login limit:** 10 tries a minute for each internet address, then `429`. It uses the rate limiter that is part of ASP.NET Core.
+- **For each address, not for each user name.** Otherwise anybody could lock out the manager by typing wrong passwords.
+- **Behind a proxy** every request seems to come from the same address. So in the cloud the app must read `X-Forwarded-For`, with the setting `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`. Only the last address in it counts, because the proxy writes that one. A test sends a false address in front.
+- **Known limits:** people in one office share one address and one counter. An attacker with many addresses gets more tries. The counter is in memory, so with two copies of the app each one counts alone.
+- **Retry:** the free Azure database sleeps when nobody uses it, and the first request fails while it wakes up. EF Core now waits and tries again, at most 6 times, and only for errors that go away by themselves.
+- **Known limit of the retry:** if the connection breaks exactly after the database saved, but before the answer arrived, the app cannot know that it was saved. A reservation could then be made twice. It is very rare. The full answer would be a request number from the client that the database accepts only once.
+- **`/health` does not ask the database.** Each question would keep the free database awake and use up its free time.

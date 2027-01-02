@@ -1,5 +1,7 @@
 # WorkOrderHub
 
+[![CI](https://github.com/Dinojan9901/workorderhub/actions/workflows/ci.yml/badge.svg)](https://github.com/Dinojan9901/workorderhub/actions/workflows/ci.yml)
+
 A field-service API. A customer reports a fault, a dispatcher creates a work order, a technician is assigned, and the job is finished or cancelled.
 
 **Status:** in progress. Working now: customers, technicians, parts, work orders, a stock ledger with safe reservations, login with roles, an audit trail, and two reports in T-SQL. Next: cloud deployment.
@@ -72,6 +74,16 @@ dotnet test --project tests/WorkOrderHub.Tests
 dotnet test --project tests/WorkOrderHub.IntegrationTests
 ```
 
+Every push runs both on GitHub Actions, on a fresh machine with a real SQL Server. A second job builds the Docker image, starts it and checks that it answers: [ci.yml](.github/workflows/ci.yml).
+
+## Docker image
+
+```powershell
+docker build -t workorderhub .
+```
+
+The image has only the runtime and the app, runs as a normal user and listens on port 8080. It contains no secret. It needs two environment variables: `ConnectionStrings__Default` and `Jwt__Key` (at least 32 characters).
+
 ## Who gets the last part?
 
 Twenty requests ask for the last part at the same moment. Only one may get it. The tests were first run without any protection, and then with a SQL Server `rowversion`:
@@ -114,7 +126,7 @@ The plans and the reasons, also why the index does not hold all columns: [design
 | History of a job | `GET /api/work-orders/{id}/history` (who changed what, and when) |
 | Status moves | `POST /api/work-orders/{id}/assign`, `/start`, `/complete`, `/cancel` |
 
-Errors use the problem details format (RFC 9457): 400 for a wrong field, 401 without a valid login, 403 when your role may not do it, 404 for an unknown id, 409 when the current state does not allow the request.
+Errors use the problem details format (RFC 9457): 400 for a wrong field, 401 without a valid login, 403 when your role may not do it, 404 for an unknown id, 409 when the current state does not allow the request, 429 after too many login tries.
 
 ## Where things are
 

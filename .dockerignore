@@ -1,0 +1,10 @@
+# Docker may see nothing except the files named here.
+# So .env, .git and private notes can never end up in an image, even if somebody writes "COPY . .".
+*
+!global.json
+!Directory.Build.props
+!src/
+
+# Build results from this PC: the image builds its own.
+**/bin/
+**/obj/

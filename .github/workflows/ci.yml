@@ -1,0 +1,63 @@
+# Runs on a fresh GitHub computer after every push and for every pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read   # this workflow only needs to read the code
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json   # the same .NET version as on my PC
+
+      - run: dotnet restore
+      - run: dotnet build --no-restore --configuration Release
+
+      - name: Fast tests (SQLite in memory)
+        run: dotnet test --project tests/WorkOrderHub.Tests --no-build --configuration Release
+
+      # The same compose.yaml as on my PC. The password is random, new for every run, and hidden in the log.
+      - name: Start SQL Server
+        run: |
+          password="Wo1-$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          echo "MSSQL_SA_PASSWORD=$password" > .env
+          echo "ConnectionStrings__Default=Server=127.0.0.1,1433;Database=WorkOrderHub;User Id=sa;Password=$password;Encrypt=True;TrustServerCertificate=True" >> "$GITHUB_ENV"
+          docker compose up --detach --wait
+
+      - name: Tests on the real SQL Server
+        run: dotnet test --project tests/WorkOrderHub.IntegrationTests --no-build --configuration Release
+
+  image:
+    name: Docker image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --tag workorderhub .
+
+      # A build alone does not prove that the app starts. These two requests need no database.
+      - name: Start the image and try it
+        run: |
+          docker run --detach --name api --publish 8080:8080 \
+            --env Jwt__Key="$(openssl rand -hex 32)" \
+            --env ConnectionStrings__Default="Server=not-used" \
+            workorderhub
+          curl --silent --show-error --fail --retry 15 --retry-delay 1 --retry-all-errors http://localhost:8080/health
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:8080/api/parts)
+          echo " | /api/parts without a login: $status"
+          test "$status" = 401
+
+      - name: Show the log of the app if something failed
+        if: failure()
+        run: docker logs api
