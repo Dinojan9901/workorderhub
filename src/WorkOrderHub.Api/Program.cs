@@ -21,8 +21,11 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerInOp
 // Scoped: one DbContext for each HTTP request.
 builder.Services.AddScoped<AuditInterceptor>();   // writes who changed what, at every save
 builder.Services.AddDbContext<AppDbContext>((services, options) => options
-    .UseSqlServer(builder.Configuration.GetConnectionString("Default")
-        ?? throw new InvalidOperationException("No database connection string. Run scripts/setup-local-db.ps1 first."))
+    .UseSqlServer(
+        builder.Configuration.GetConnectionString("Default")
+            ?? throw new InvalidOperationException("No database connection string. Run scripts/setup-local-db.ps1 first."),
+        // A cloud database can be away for a moment, or asleep. Wait a little and try again, at most 6 times.
+        sqlServer => sqlServer.EnableRetryOnFailure())
     .AddInterceptors(services.GetRequiredService<AuditInterceptor>()));
 
 // Login: every request brings a signed token, and this checks it.
@@ -37,6 +40,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 // Closed by default: an endpoint without any label still needs a login. Open ones say AllowAnonymous.
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+builder.Services.AddLoginLimit();   // stops a program that guesses thousands of passwords
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
@@ -69,6 +74,7 @@ if (args.Contains("seed-users"))
 app.UseExceptionHandler();              // an unhandled exception becomes a clean 500, no stack trace
 app.UseStatusCodePages();               // an empty 401, 403 or 404 gets a problem details body
 app.UseHttpsRedirection();
+app.UseRateLimiter();                   // too many login tries: 429, before any password is checked
 app.UseAuthentication();                // who are you? reads the token
 app.UseAuthorization();                 // may you do this? if not: 401 or 403
 
